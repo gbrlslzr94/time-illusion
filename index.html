@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Time">
+<meta name="theme-color" content="#000000">
+
+<title>Lock Screen</title>
+
+<style>
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: black;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+#screen {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%, #48515a, #16191e 75%);
+  color: white;
+}
+
+#island {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 5px);
+  left: 34%;
+  width: 32%;
+  height: 36px;
+  border-radius: 30px;
+  background: #050505;
+}
+
+#status {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 13%;
+  right: 9%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px black;
+}
+
+#icons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#battery {
+  border: 1px solid white;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
+#date {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 9%);
+  width: 100%;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 500;
+  text-shadow: 0 1px 5px black;
+}
+
+#clock {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12%);
+  width: 100%;
+  text-align: center;
+  font-size: clamp(112px, 30vw, 220px);
+  font-weight: 200;
+  letter-spacing: -.085em;
+  line-height: 1;
+  white-space: nowrap;
+  color: rgba(238,241,243,.65);
+  text-shadow: 0 1px 5px #333;
+  font-variant-numeric: tabular-nums;
+}
+
+#controls {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 6%);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 11.5%;
+}
+
+.control {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(220,230,235,.28);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  color: white;
+}
+
+.control svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#camera {
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#home {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 7px);
+  left: 32%;
+  width: 36%;
+  height: 5px;
+  border-radius: 10px;
+  background: white;
+}
+
+#clock.rolling {
+  animation: roll 1.5s ease-in-out;
+}
+
+@keyframes roll {
+  0% { transform: translateY(0); filter: blur(0); }
+  30% { transform: translateY(-5px); filter: blur(2px); }
+  60% { transform: translateY(4px); filter: blur(1px); }
+  100% { transform: translateY(0); filter: blur(0); }
+}
+</style>
+</head>
+
+<body>
+<main id="screen">
+
+<div id="island"></div>
+
+<div id="status">
+  <span>AT&amp;T</span>
+  <span id="icons">
+    <span>▮▮▮</span>
+    <span>◔</span>
+    <span id="battery">84</span>
+  </span>
+</div>
+
+<div id="date"></div>
+<div id="clock">00:00</div>
+
+<div id="controls">
+
+  <div class="control">
+    <svg viewBox="0 0 24 24">
+      <path d="M9 3h6v3H9zM10 6h4v14h-4zM8 10h8"/>
+    </svg>
+  </div>
+
+  <button class="control" id="camera" aria-label="Camera">
+    <svg viewBox="0 0 24 24">
+      <path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/>
+      <circle cx="12" cy="13.5" r="3.5"/>
+    </svg>
+  </button>
+
+</div>
+
+<div id="home"></div>
+</main>
+
+<script>
+const clock = document.getElementById("clock");
+const date = document.getElementById("date");
+const camera = document.getElementById("camera");
+
+let phase = "ahead";
+let busy = false;
+
+function formatTime(d) {
+  return String(d.getHours()).padStart(2,"0") + ":" +
+         String(d.getMinutes()).padStart(2,"0");
+}
+
+function update() {
+  const now = new Date();
+
+  date.textContent = now.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric"
+  });
+
+  if (!busy) {
+    const displayed = phase === "actual"
+      ? now
+      : new Date(now.getTime() + 120000);
+
+    clock.textContent = formatTime(displayed);
+  }
+}
+
+update();
+setInterval(update, 250);
+
+camera.addEventListener("click", () => {
+  if (phase !== "ahead" || busy) return;
+
+  busy = true;
+
+  // Silent five-second delay.
+  setTimeout(() => {
+
+    const start = Date.now();
+    const animationStart = performance.now();
+
+    clock.classList.add("rolling");
+
+    function animate(timestamp) {
+      const progress = Math.min(
+        1, (timestamp - animationStart) / 1500
+      );
+
+      const eased = progress * progress * (3 - 2 * progress);
+
+      clock.textContent = formatTime(
+        new Date(start + 120000 - 120000 * eased)
+      );
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        clock.classList.remove("rolling");
+        phase = "actual";
+        busy = false;
+        update();
+      }
+    }
+
+    requestAnimationFrame(animate);
+
+  }, 5000);
+});
+</script>
+
+</body>
+</html>
